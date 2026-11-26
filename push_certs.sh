@@ -9,8 +9,8 @@ CERT_DESTINATION="/etc/kvmd/user/ssl/server.crt"    # Location and name of Certi
 KEY_DESTINATION="/etc/kvmd/user/ssl/server.key"     # Location and name of Private Key
 
     # push cert.pem to destination
-    scp ${CERT_LOCATION}/cert.pem ${HOST_USER}@${KVM_HOST}:${CERT_DESTINATION}
+    scp ${CERT_LOCATION}/cert.pem ${HOST_USER}@${HOST}:${CERT_DESTINATION}
     # push privkey.pem to destination
-    scp ${CERT_LOCATION}/privkey.pem ${HOST_USER}@${KVM_HOST}:${KEY_DESTINATION}
+    scp ${CERT_LOCATION}/privkey.pem ${HOST_USER}@${HOST}:${KEY_DESTINATION}
     # restart service(s)
-    ssh root@${KVM_HOST} "${KVM_RESTART}"
+    ssh root@${HOST} "${HOST_RESTART}"
