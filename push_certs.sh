@@ -1,3 +1,4 @@
+#!/bin/bash
 # Push certs to new destinations, triggered by new cert detection (smart) or scheduled (always overwrites)
 # Note: User that this script runs as will need ssh key auth for the destination and authorized_keys as HOST_USER
 
