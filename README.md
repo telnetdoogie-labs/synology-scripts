@@ -60,7 +60,7 @@ This is very useful for fixing the `Radarr.Http.Authentication.BasicAuthenticati
 
 ---
 
-#### `showComtainerLoggers.sh`
+#### `showContainerLoggers.sh`
 
 - Iterate Docker containers and show which logger is configured per container (prep for upgrading Docker)
 
