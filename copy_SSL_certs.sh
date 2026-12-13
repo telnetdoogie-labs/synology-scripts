@@ -40,7 +40,7 @@ if [[ "$CURRENT_VER" == "$PREVIOUS_VER" ]]; then
 fi
 
 echo "Certificates have been updated; Copying to new location"
-rm -f "$DESTINATION_PATH"/*
+rm -f "${DESTINATION_PATH:?}"/*
 for FILE in "${FILES_TO_COPY[@]}"; do
   if ! cp "$NEW_CERT_PATH/$FILE" "$DESTINATION_PATH/$FILE"; then
     echo "Error copying $FILE"
