@@ -97,7 +97,7 @@ Once those paths are in place, you can run the script again in "check only" mode
 
 Running in check-only mode is done with
 
-`sudo ./check_cert.sh`
+`sudo ./check_certs.sh`
 
 ```diff
 Checking for mismatched certificates...
@@ -176,7 +176,7 @@ In this mode, actual certificates will not be updated, and Packages that would h
 - download the script:
 
 ```
-sudo wget -O check_certs.sh https://raw.githubusercontent.com/telnetdoogie-labs/synology-scripts/main/check_certs.sh
+sudo wget -O check_certs.sh https://raw.githubusercontent.com/telnetdoogie-labs/synology-scripts/main/certs/check_certs.sh
 ```
 
 - Make it executable:

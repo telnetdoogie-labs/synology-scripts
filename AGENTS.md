@@ -30,7 +30,7 @@ If you are unsure whether something is in scope, open an issue and ask before wr
 3. **No new tools, languages, or dependencies without asking first.** These are Bash scripts. Don't add Python, Node, CI jobs, linters, or package manifests unless an issue is open and a maintainer has agreed.
 4. **No style-only churn.** Do not mix formatting changes into behavior changes.
 5. **Don't change user-facing behavior silently.** If a change alters a script's options, defaults, exit codes, or what it touches, say so plainly in the PR description and in its docs.
-6. **Don't rename scripts.** Users run them from Task Scheduler by name.
+6. **Don't rename or move scripts.** Users run them from Task Scheduler by name, and the docs link to their download URLs.
 7. **Link an issue.** Reference the issue the PR fixes (`Fixes #123`). A new script always needs an agreed issue first.
 8. **Use conventional commit titles** with the script as the scope, such as `fix(check_certs): ...`, `feat(showports): ...`, `docs(copy_SSL_certs): ...`, `ci: ...`. Release notes are generated from PR titles (`.github/release.yml`), so write a clear PR title.
 
@@ -50,6 +50,7 @@ Don't change any of these without an agreed issue.
 - Quote variables and paths. Many NAS paths contain spaces.
 - Match the indentation of the file you are editing.
 - Scripts you change must pass ShellCheck with no new warnings.
+- Scripts live in a folder by area: `certs/`, `docker/`, `hyper_backup/` or `misc/`. A new script goes in the folder that fits, and its docs sit next to it.
 - A new script gets an entry in `README.md`, and a `.md` file of its own if it needs more than a few lines of explanation.
 
 ## Safety rules
