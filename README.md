@@ -4,19 +4,19 @@ A collection of scripts I use on my Synology NAS
 
 ---
 
-### [Check (and Update) Synology SSL Certs](./check_certs.md)
+### [Check (and Update) Synology SSL Certs](./certs/check_certs.md)
 
 Check certificates deployed to Synology NAS against (multiple) renewed certificates
 
 ---
 
-### [Copy SSL Certs](./copy_SSL_certs.md)
+### [Copy SSL Certs](./certs/copy_SSL_certs.md)
 
 Copy new certificates and generated keystore to a specified location for use elsewhere on the network
 
 ---
 
-### [Update Docker Compose Version](./update_docker_compose.md)
+### [Update Docker Compose Version](./docker/update_docker_compose.md)
 
 Update Synology to the latest version of `docker-compose`
 
