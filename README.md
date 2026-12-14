@@ -2,7 +2,18 @@
 
 A collection of scripts I use on my Synology NAS
 
+Each script stands alone: copy the one you need onto your NAS, edit the settings at the top, and run it.
+
+| Folder | What's in it |
+| --- | --- |
+| [`certs`](./certs) | Checking, deploying and copying SSL certificates |
+| [`docker`](./docker) | Inspecting containers, networks and ports, and updating Docker Compose |
+| [`hyper_backup`](./hyper_backup) | Converting a Hyper Backup cloud backup into a Hyper Backup Vault backup |
+| [`misc`](./misc) | Reverse proxy, Synology Drive and housekeeping jobs |
+
 ---
+
+## Certificates
 
 ### [Check (and Update) Synology SSL Certs](./certs/check_certs.md)
 
@@ -16,15 +27,67 @@ Copy new certificates and generated keystore to a specified location for use els
 
 ---
 
+### [`push_certs.sh`](./certs/push_certs.sh)
+
+- Copy a renewed certificate and private key to another host over `scp`, then run a restart command on it (set up for a PiKVM by default)
+- Edit the variables at the top of the script with the host, user, paths and restart command
+- The user running the script needs SSH key authentication to the host
+
+---
+
+## Docker
+
 ### [Update Docker Compose Version](./docker/update_docker_compose.md)
 
 Update Synology to the latest version of `docker-compose`
 
 ---
 
-### Miscellaneous, Simple Scripts
+### [`showports.sh`](./docker/showports.sh)
 
-#### `fix_nginx_auth.sh`
+- Show LISTEN ports in use on Synology and which containers use them, for easily coming up with new unique ports to use
+
+---
+
+### [`showDockerNetworks.sh`](./docker/showDockerNetworks.sh)
+
+- List every Docker network and its subnets, for picking a free subnet for a new network
+
+---
+
+### [`showContainerLoggers.sh`](./docker/showContainerLoggers.sh)
+
+- Iterate Docker containers and show which logger is configured per container (prep for upgrading Docker)
+
+---
+
+### [`test_containers_behind_vpn.sh`](./docker/test_containers_behind_vpn.sh)
+
+- For containers that are protected behind a VPN, validate their public IP is different than your host, and check for connectivity and DNS resolution.
+  - Edit the script to define containers to check, like `CONTAINERS=("prowlarr" "transmission")`
+
+---
+
+### [`capture_docker_stats.sh`](./docker/capture_docker_stats.sh)
+
+- Capture the CPU / Memory stats of running containers continually and store results as JSON for later analysis
+- This is useful for watching the resource usage of containers (or a particular container) for troubleshooting.
+
+Run `capture_docker_stats.sh {containername} {-v}` - omitting `containername` defaults to all containers. `-v` outputs to the screen as well as a file.
+
+---
+
+## Hyper Backup
+
+### [Convert a Hyper Backup Cloud Backup into a Vault Backup](./hyper_backup/hbk_convert.md)
+
+Turn a Hyper Backup backup made to a cloud service (Dropbox, for example) into one that Hyper Backup Vault can host, keeping its version history
+
+---
+
+## Miscellaneous
+
+### [`fix_nginx_auth.sh`](./misc/fix_nginx_auth.sh)
 
 - This script fixes NGINX entries which have been escaped inappropriately by DSM Reverse Proxy changes (bug in 7.2+)
 - Once you've added custom headers `Authorization` to your Reverse Proxy in the DSM UI, you can run this script after saving.
@@ -48,37 +111,22 @@ This is very useful for fixing the `Radarr.Http.Authentication.BasicAuthenticati
 
 ---
 
-#### `removeAppleHiddenFiles.sh`
+### [`removeAppleHiddenFiles.sh`](./misc/removeAppleHiddenFiles.sh)
 
 - Deletes Apple 'hidden' files from the `/volume1/Media` folder (edit to add more folders)
 
 ---
 
-#### `showports.sh`
+### [`disable_full_home_folder_shares_synodrive.sh`](./misc/disable_full_home_folder_shares_synodrive.sh)
 
-- Show LISTEN ports in use on Synology and which containers use them, for easily coming up with new unique ports to use
-
----
-
-#### `showContainerLoggers.sh`
-
-- Iterate Docker containers and show which logger is configured per container (prep for upgrading Docker)
+- Switch Synology Drive back from syncing the whole home folder to syncing only its Drive subfolder
 
 ---
 
-#### `test_containers_behind_vpn.sh`
+### [`backup_raspi.sh`](./misc/backup_raspi.sh)
 
-- For containers that are protected behind a VPN, validate their public IP is different than your host, and check for connectivity and DNS resolution.
-  - Edit the script to define containers to check, like `CONTAINERS=("prowlarr" "transmission")`
-
----
-
-#### `capture_docker_stats.sh`
-
-- Capture the CPU / Memory stats of running containers continually and store results as JSON for later analysis
-- This is useful for watching the resource usage of containers (or a particular container) for troubleshooting.
-
-Run `capture_docker_stats.sh {containername} {-v}` - omitting `containername` defaults to all containers. `-v` outputs to the screen as well as a file.
+- Runs on a Raspberry Pi, not the NAS: stops Docker, writes an image backup of the Pi with `image-backup` to a mounted share, checks it with `image-info`, then starts Docker again
+- Edit `IMAGE_FILE` and `LOG_FILE` at the top for your paths
 
 ## Contributing
 

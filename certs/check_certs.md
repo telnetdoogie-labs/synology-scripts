@@ -97,7 +97,7 @@ Once those paths are in place, you can run the script again in "check only" mode
 
 Running in check-only mode is done with
 
-`sudo ./check_cert.sh`
+`sudo ./check_certs.sh`
 
 ```diff
 Checking for mismatched certificates...
