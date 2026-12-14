@@ -1,5 +1,6 @@
 # Scripts run on the NAS and must remain LF on Windows checkouts.
 *.sh text eol=lf
+*.py text eol=lf
 
 # Left out of GitHub source archives.
 .github/ export-ignore
