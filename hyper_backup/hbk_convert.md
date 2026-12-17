@@ -124,4 +124,29 @@ If an already converted backup fails to rotate with `Bug: no cand-ID found` or `
 - `--fix-counts DIR`: applies one integrity check's count corrections
 - `--skip-drop`: skips removing file versions
 
-It leaves a pending deletion for Vault to finish. Then reset the target status with `hbk_targetinfo.py --ready`, clear the Restore Only lock on the source NAS, and run an integrity check.
+It leaves the pending deletion for Vault to finish. Then reset the target status with `hbk_targetinfo.py --ready`, start Vault, clear the Restore Only lock on the source NAS, and run a backup before the integrity check. The failed deletion leaves its version marked `Need-unlink` in `Config/version_info.db`. The integrity check skips that version, so every count the version still holds shows as one too many (`vf_ref` and `pf_ref` rows with a difference of 1), and the check fails. The backup's rotation finishes the deletion and lowers those counts itself. Don't apply such corrections with `--fix-counts`: the counts would then be lowered twice. To see whether a version is still waiting (read-only):
+
+```
+python3 - "/volume1/Hyper Backup/MyNAS.hbk/Config/version_info.db" <<'EOF'
+import sqlite3, sys, urllib.parse
+c = sqlite3.connect('file:' + urllib.parse.quote(sys.argv[1]) + '?mode=ro', uri=True)
+print(c.execute("select id, status from version_info where status != 'Complete'").fetchall())
+EOF
+```
+
+An empty list means none is. Then run the integrity check.
+
+If the backup or the check fails within seconds and the Vault log shows `Invalid state[write-begin] for reentrant begin`, Vault's roll-back finished without error but left the Guard marked as mid-write. Stop Vault and run `hbk_repair.py` without `--apply`. Only if it reports `main files that differ from their _dup copy: 0`, set the Guard state to `ready` and reset the target status:
+
+```
+sudo synopkg stop HyperBackupVault
+sudo cp "/volume1/Hyper Backup/MyNAS.hbk/Guard/config.json" ~/MyNAS_guard_config.json.bak
+sudo sed -i 's/"state":"write-begin"/"state":"ready"/' "/volume1/Hyper Backup/MyNAS.hbk/Guard/config.json"
+sudo cat "/volume1/Hyper Backup/MyNAS.hbk/Guard/config.json"
+python3 ~/hbk_targetinfo.py --hbk "/volume1/Hyper Backup/MyNAS.hbk" --ready
+sudo synopkg start HyperBackupVault
+```
+
+The `cat` output must show `"state":"ready"`. Then try again.
+
+The safety copy, the repair and the integrity check can each take an hour or more on a large backup. Over SSH, start the long ones with `nohup ... > file.log 2>&1 &`, so a dropped connection doesn't stop them halfway.
