@@ -12,11 +12,16 @@ that point at lost chunks. Needs hbk_convert.py in the same folder. Stop Vault f
 2. file versions whose chunk list points at empty chunk-index slots are removed from
    every version list, and their file records cleared in both copies;
 3. the Guard is regenerated. The pending deletion itself is left for Vault to finish.
+
+With --free-missing, chunk-index entries that point at a missing bucket are freed when
+nothing uses them (count 0 and cite 0); if any of them is still in use, none is freed.
+Without --apply it only reports them.
 """
 import argparse
 import hashlib
 import os
 import shutil
+import struct
 import sys
 import tempfile
 
@@ -44,6 +49,68 @@ def differing_pairs(root):
     return sorted(out)
 
 
+def missing_bucket_entries(root):
+    """Chunk-index entries of type 0 whose bucket (Pool/0/<dir>/<n>.bucket and .index) is gone.
+    Returns (offset, bucket) of those nothing uses (count 0 and cite 0), and
+    (offset, bucket, count, cite) of those still in use."""
+    pool = os.path.join(root, 'Pool', '0')
+    buckets = set()
+    for d in os.listdir(pool):
+        if d.isdigit():
+            fs = set(os.listdir(os.path.join(pool, d)))
+            for f in fs:
+                if f.endswith('.bucket') and f[:-7].isdigit() and f[:-7] + '.index' in fs:
+                    buckets.add(int(d) * C.BUCKETS_PER_DIR + int(f[:-7]))
+    cdir = os.path.join(root, 'Pool', 'chunk_index')
+    files = sorted(int(f[:-4]) for f in os.listdir(cdir) if f.endswith('.idx') and f[:-4].isdigit())
+    ent = struct.Struct('>BIIQqI')  # type, bucket, position, cite, count, crc32: 29 bytes
+    free, used = [], []
+    prev, carry = None, b''
+    for n in files:
+        with open(os.path.join(cdir, '%d.idx' % n), 'rb') as f:
+            w = f.read()
+        base = n * C.WIN_SIZE
+        if prev == n - 1 and carry:
+            buf, off0 = carry + w, base - len(carry)
+        else:
+            first = (C.HDR_CI - base) % 29 if base else C.HDR_CI
+            buf, off0 = w[first:], base + first
+        usable = len(buf) - len(buf) % 29
+        for i, (t, bid, pos, cite, count, _crc) in enumerate(ent.iter_unpack(memoryview(buf)[:usable])):
+            if t == 0 and (bid or pos) and bid not in buckets:
+                if count == 0 and cite == 0:
+                    free.append((off0 + i * 29, bid))
+                else:
+                    used.append((off0 + i * 29, bid, count, cite))
+        carry = buf[usable:] if len(w) == C.WIN_SIZE else b''
+        prev = n
+    return free, used
+
+
+def report_missing(free, used, log):
+    log('   entries pointing at a missing bucket: %d unused, %d in use; buckets %s' % (
+        len(free), len(used), sorted({b for _, b in free} | {u[1] for u in used})))
+    for off, bid, count, cite in used[:10]:
+        log('   IN USE: offset %d, bucket %d, count %d, cite %d' % (off, bid, count, cite))
+
+
+def free_missing(root, log):
+    """Zero every unused chunk-index entry that points at a missing bucket, unless any such
+    entry is still in use. Returns True when none is left."""
+    free, used = missing_bucket_entries(root)
+    report_missing(free, used, log)
+    if used:
+        log('   nothing freed: some of these entries are still in use')
+        return False
+    wc = C.WinFiles(os.path.join(root, 'Pool', 'chunk_index'))
+    for off, _ in free:
+        wc.write(off, bytes(29))
+    wc.flush()
+    left, used = missing_bucket_entries(root)
+    log('   freed %d; left %d' % (len(free), len(left) + len(used)))
+    return not left and not used
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--hbk', required=True)
@@ -52,6 +119,8 @@ def main():
     ap.add_argument('--skip-drop', action='store_true', help='skip step 2 (already done)')
     ap.add_argument('--cands', action='store_true', help='add a candidate row for every file name (step 2b)')
     ap.add_argument('--fix-counts', action='append', default=[], help='Guard/detect folder of a check on this target (step 2c)')
+    ap.add_argument('--free-missing', action='store_true',
+                    help='free chunk-index entries that point at a missing bucket, if nothing uses them (step 2e)')
     a = ap.parse_args()
     H = a.hbk
     log = print
@@ -77,6 +146,9 @@ def main():
         log('   state %s: %s' % (state, 'the _dup copies hold the state from before an unfinished write; they replace the main files'
                                 if state == 'write-begin' else
                                 'the main files hold the finished write; they replace the older _dup copies'))
+    if a.free_missing:
+        log('== 2e. chunk-index entries that point at a missing bucket (report)')
+        report_missing(*missing_bucket_entries(H), log)
     if not a.apply:
         log('\nReport only. Run again with --apply to repair.')
         return 0
@@ -106,6 +178,10 @@ def main():
         log('== 2d. cite counts from type-1 pointers')
         if not C.rebuild_cites(H, log):
             log('   note: live type-1 entries point to freed slots, see above')
+    freed_ok = True
+    if a.free_missing:
+        log('== 2e. free chunk-index entries that point at a missing bucket')
+        freed_ok = free_missing(H, log)
     edited = (os.path.join('Config', 'virtual_file.index'), os.path.join('Config', 'candidate_chunk.db'),
               os.path.join('Pool', 'chunk_index'))
     fixed = 0
@@ -135,6 +211,7 @@ def main():
     ok = C.compare('  Guard re-check local_file.db', g2f, w_f)
     ok &= C.compare('  Guard re-check local_bucket.db', g2b, w_b)
     ok &= not differing_pairs(H)
+    ok &= freed_ok
     log('\nREPAIR RESULT: %s' % ('PASS' if ok else 'FAIL'))
     return 0 if ok else 1
 

@@ -27,7 +27,7 @@ Hyper Backup can't do this itself. A cloud backup downloaded to a NAS (with `rcl
 | --- | --- |
 | `hbk_convert.py` | The converter: `verify` (hash-check the download), `selftest` (prove the Guard generator on the reference) and `build` (make a converted copy). Only ever reads the original. |
 | `hbk_round.sh` | Drives the rounds: `prep`, `build`, `save`. Keeps every result, never deletes anything, and moves replaced builds to `_old`. |
-| `hbk_repair.py` | Repairs a converted backup in place: applies one check's count corrections, removes file versions whose data is gone, and adds missing candidates. Report-only unless given `--apply`. Needs `hbk_convert.py` in the same folder. |
+| `hbk_repair.py` | Repairs a converted backup in place: applies one check's count corrections, removes file versions whose data is gone, adds missing candidates, and frees index entries that point at a missing bucket. Report-only unless given `--apply`. Needs `hbk_convert.py` in the same folder. |
 | `hbk_targetinfo.py` | Shows the target's status row, or resets it to `ready` after a failed check (`--ready`). |
 | `hbk_removed.py` | Read-only report of the file versions the conversion removed: per share, how many, which versions and dates, and sizes. |
 
@@ -123,6 +123,7 @@ If an already converted backup fails to rotate with `Bug: no cand-ID found` or `
 - `--cands`: adds a candidate entry for every file and symlink name. Backups converted before symlinks got one need this once a rotation frees a symlink.
 - `--fix-counts DIR`: applies one integrity check's count corrections
 - `--skip-drop`: skips removing file versions
+- `--free-missing`: frees chunk-index entries that point at a missing bucket, when nothing uses them
 
 It leaves the pending deletion for Vault to finish. Then reset the target status with `hbk_targetinfo.py --ready`, start Vault, clear the Restore Only lock on the source NAS, and run a backup before the integrity check. The failed deletion leaves its version marked `Need-unlink` in `Config/version_info.db`. The integrity check skips that version, so every count the version still holds shows as one too many (`vf_ref` and `pf_ref` rows with a difference of 1), and the check fails. The backup's rotation finishes the deletion and lowers those counts itself. Don't apply such corrections with `--fix-counts`: the counts would then be lowered twice. To see whether a version is still waiting (read-only):
 
@@ -148,5 +149,14 @@ sudo synopkg start HyperBackupVault
 ```
 
 The `cat` output must show `"state":"ready"`. Then try again.
+
+If the integrity check then reports only `Pointing to bad bucket index or bucket, offset[BUCKET][POSITION], [ci offset:N]`, a failed deletion removed a bucket but left its chunk-index entries. The check reports only the first such entry, so it would take one check per entry. With Vault stopped and a new safety copy, `--free-missing` scans the whole chunk index and frees every entry that points at a missing bucket when nothing uses it (count 0 and cite 0). Without `--apply` it only reports them. If any is still in use, it frees none and lists them: a file version still needs that bucket.
+
+```
+python3 ~/hbk_repair.py --hbk "/volume1/Hyper Backup/MyNAS.hbk" --safety "/volume1/Hyper Backup/_old/MyNAS_before_free.hbk" --skip-drop --free-missing
+python3 ~/hbk_repair.py --hbk "/volume1/Hyper Backup/MyNAS.hbk" --safety "/volume1/Hyper Backup/_old/MyNAS_before_free.hbk" --apply --skip-drop --free-missing
+```
+
+Then reset the target status, start Vault, clear the Restore Only lock, and run the check again.
 
 The safety copy, the repair and the integrity check can each take an hour or more on a large backup. Over SSH, start the long ones with `nohup ... > file.log 2>&1 &`, so a dropped connection doesn't stop them halfway.
