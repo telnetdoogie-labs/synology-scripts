@@ -1171,10 +1171,11 @@ def add_zero_file_cands(root, log):
 
 
 def add_file_cands(root, log):
-    """A candidate row (empty chunk list, db_version 2) for every regular file name in any
-    version, linked by name_id_v2, keeping rows that exist. A native target keeps a candidate
-    for each file name, and version deletion stops ("no cand-ID found") when a file it frees
-    chunks from has none. An empty list only means no dedup hints for that file."""
+    """A candidate row (empty chunk list, db_version 2) for every regular file and symlink
+    name in any version, linked by name_id_v2, keeping rows that exist. A native target keeps
+    a candidate for each file and symlink name, and version deletion stops ("no cand-ID found")
+    when a file or symlink it frees chunks from has none. An empty list only means no dedup
+    hints for that name."""
     names = set()
     shares = os.path.join(root, 'Config', '@Share')
     nrows = 0
@@ -1191,7 +1192,7 @@ def add_file_cands(root, log):
                 for nid, mode in c.execute('select name_id_v2, mode from version_list '
                                            'where off_virtual_file is not null and off_virtual_file >= 0'):
                     nrows += 1
-                    if nid and mode is not None and (int(mode) & 0o170000) == 0o100000:
+                    if nid and mode is not None and (int(mode) & 0o170000) in (0o100000, 0o120000):
                         names.add(bytes(nid))
             except sqlite3.DatabaseError as e:
                 log('  %s/%s: version list not readable (%s), skipped' % (d, f, e))
@@ -1212,7 +1213,7 @@ def add_file_cands(root, log):
     ok = c.execute('pragma integrity_check').fetchone()[0] == 'ok'
     total = c.execute('select count(*) from candid_map').fetchone()[0]
     c.close()
-    log('  candidates: %d version rows, %d regular file names; %d already had one, %d added, %d in total; integrity %s' % (
+    log('  candidates: %d version rows, %d file and symlink names; %d already had one, %d added, %d in total; integrity %s' % (
         nrows, len(names), before, added, total, 'ok' if ok else 'BAD'))
     return ok and total > 0
 
@@ -1648,7 +1649,7 @@ def main():
     b.add_argument('--set-cites', help='superseded by --rebuild-cites; kept for reference')
     b.add_argument('--drop-broken', action='store_true', help='remove file versions whose records, lists or chunks the cloud copy lost (with --rebuild-cites)')
     b.add_argument('--drop-lost', action='store_true', help='superseded by --drop-broken')
-    b.add_argument('--file-cands', action='store_true', help='a candidate row for every regular file name in any version (replaces --zero-file-cands)')
+    b.add_argument('--file-cands', action='store_true', help='a candidate row for every file and symlink name in any version (replaces --zero-file-cands)')
     b.add_argument('--zero-file-cands', action='store_true', help='superseded by --file-cands')
     b.add_argument('--empty-cand', action='store_true', help='add a header-only candidate file (0_1.cand), as the checker needs at least one')
     b.add_argument('--rebuild-cites', action='store_true', help='set every cite count from the type-1 pointers (replaces --zero-cites and --fix-cites)')

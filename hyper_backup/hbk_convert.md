@@ -96,7 +96,7 @@ Use the newest `detect_NAME_N` folder, and a new safety copy name each time. The
 ## What the build does
 
 - Clones the download, renames its files to the native layout, and removes the cloud-only parts
-- Adds the native-only files: lockers, `_dup` copies, empty databases, a candidate (deduplication) entry for every file name, and a header-only candidate file
+- Adds the native-only files: lockers, `_dup` copies, empty databases, a candidate (deduplication) entry for every file and symlink name, and a header-only candidate file
 - Applies each saved round of reference-count corrections, and frees index entries that only point at deleted buckets
 - With `--drop-broken`: removes the file versions whose data the cloud copy lost (see below)
 - Rebuilds every chunk's cite count from the index's own pointers
@@ -120,7 +120,7 @@ File names are stored encrypted, so the report shows the share, versions, dates,
 If an already converted backup fails to rotate with `Bug: no cand-ID found` or `unlinking chunks ... failed` in the Vault log, stop Vault, make a safety copy, and run `hbk_repair.py` on it. Run it first without `--apply` to see what it would do:
 
 - No option besides `--apply`: puts back the `_dup` copies left by the unfinished deletion, and removes file versions whose chunks are gone
-- `--cands`: adds a candidate entry for every file name
+- `--cands`: adds a candidate entry for every file and symlink name. Backups converted before symlinks got one need this once a rotation frees a symlink.
 - `--fix-counts DIR`: applies one integrity check's count corrections
 - `--skip-drop`: skips removing file versions
 
