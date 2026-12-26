@@ -125,13 +125,19 @@ for dp, _, fns in os.walk(sys.argv[1]):
             if f in ('ci_ref.db', 'vf_ref.db'):
                 rows += n
 el = os.path.join(sys.argv[1], 'error.log')
+errors = []
 if os.path.exists(el):
     n = sum(1 for _ in open(el, errors='replace'))
     print('  error.log: %d lines' % n)
+    errors = [x for x in open(el, errors='replace').read().splitlines()
+              if x.strip() and not x.startswith('Error Detect ')]
     for line in open(el, errors='replace').read().splitlines()[:8]:
         print('    ' + line[:160])
 print('  reference-count corrections for the next build: %d' % rows)
-if rows == 0:
+if rows == 0 and errors and all(x.startswith('Pointing to bad bucket index or bucket') for x in errors):
+    print('  Only chunk-index entries that point at a missing bucket: do not build again.')
+    print('  Next: hbk_repair.py --skip-drop --free-missing, see "Repairing a converted backup that fails rotation" in hbk_convert.md')
+elif rows == 0:
     print('  Nothing for another build to apply: send these lines and the log lines above.')
 else:
     print('  Next: bash hbk_round.sh build')
