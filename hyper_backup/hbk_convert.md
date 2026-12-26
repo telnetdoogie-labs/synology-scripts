@@ -7,7 +7,7 @@ These scripts turn a Hyper Backup backup made to a cloud service (Dropbox, for e
 Hyper Backup can't do this itself. A cloud backup downloaded to a NAS (with `rclone`, for example) is in a different format (`bkpType=cloud`, `formatType=cloud_image`), so Vault doesn't list it and the relink wizard shows "No directories available".
 
 > [!WARNING]
-> This is reverse engineered and not supported by Synology. It was used on two real backups (about 100 GB with about 1,300 versions, and about 900 GB with about 1,370 versions) with Hyper Backup and Hyper Backup Vault 4.2.2-4262 on DSM 7. Other versions may differ.
+> This is reverse engineered and not supported by Synology. It was used on two real backups (about 100 GB with about 1,300 versions, and about 900 GB with about 1,370 versions) with Hyper Backup and Hyper Backup Vault 4.2.2-4262 on DSM 7. `hbk_repair.py` with `--cands` and `--free-missing` was also used on one backup with 4.3.0-4324. Other versions may differ.
 >
 > Keep the downloaded original (`_cloud_original/NAME.hbk`) until the converted backup has passed an integrity check, completed backups, and rotated (deleted) at least one old version.
 
@@ -150,7 +150,7 @@ sudo synopkg start HyperBackupVault
 
 The `cat` output must show `"state":"ready"`. Then try again.
 
-If the integrity check then reports only `Pointing to bad bucket index or bucket, offset[BUCKET][POSITION], [ci offset:N]`, a failed deletion removed a bucket but left its chunk-index entries. The check reports only the first such entry, so it would take one check per entry. With Vault stopped and a new safety copy, `--free-missing` scans the whole chunk index and frees every entry that points at a missing bucket when nothing uses it (count 0 and cite 0). Without `--apply` it only reports them. If any is still in use, it frees none and lists them: a file version still needs that bucket.
+If the integrity check then reports only `Pointing to bad bucket index or bucket, offset[BUCKET][POSITION], [ci offset:N]`, a failed deletion removed a bucket but left its chunk-index entries. The check doesn't list every such entry: in one case it reported one entry for each of two missing buckets, out of 13,109. With Vault stopped and a new safety copy, `--free-missing` scans the whole chunk index and frees every entry that points at a missing bucket when nothing uses it (count 0 and cite 0). Without `--apply` it only reports them. If any is still in use, it frees none and lists them: a file version still needs that bucket.
 
 ```
 python3 ~/hbk_repair.py --hbk "/volume1/Hyper Backup/MyNAS.hbk" --safety "/volume1/Hyper Backup/_old/MyNAS_before_free.hbk" --skip-drop --free-missing
