@@ -1203,7 +1203,7 @@ def add_file_cands(root, log):
                     'CREATE TABLE IF NOT EXISTS candid_map (name_id_v2 BLOB PRIMARY KEY , cand_id INTEGER);'
                     'CREATE INDEX IF NOT EXISTS cand_id_index ON candid_map (cand_id);')
     have = set(bytes(r[0]) for r in c.execute('select name_id_v2 from candid_map'))
-    before = len(have)
+    before = len(names & have)
     added = 0
     for nid in sorted(names - have):
         cid = c.execute('insert into candidate_chunk (cand_chunks, db_version) values (?, 2)', (b'',)).lastrowid
