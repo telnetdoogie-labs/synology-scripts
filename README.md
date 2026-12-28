@@ -132,8 +132,10 @@ This is very useful for fixing the `Radarr.Http.Authentication.BasicAuthenticati
 
 PRs are **VERY** welcome here. Many of the recent updates have been contributed by users just like you.
 
-1. Open an [Issue](https://github.com/telnetdoogie-labs/synology-scripts/issues)
+1. Open an [Issue](https://github.com/telnetdoogie-labs/synology-scripts/issues) and wait for a maintainer to agree on the approach. You can skip this for a small bug fix.
 2. [Fork the repo](https://github.com/telnetdoogie-labs/synology-scripts/fork)
 3. Make and test your change on real hardware.
-4. Submit a PR back to this repo, and link with a comment to the Issue you created.
+4. Submit a PR back to this repo, and link the Issue if you opened one.
 5. Provide details on what you did, what you've tested it on, and the results of those tests.
+
+Using AI? Follow [AGENTS.md](AGENTS.md): start your issue or PR with its `AI-assisted:` line, read everything before you submit it, and keep to one AI-assisted PR at a time. PRs that no person has read will be closed without review.
